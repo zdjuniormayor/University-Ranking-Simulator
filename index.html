@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Ranking Universitario Graduador RYG</title>
+    <!-- Carga de Tailwind CSS para un diseño moderno y responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos personalizados para la tipografía y el fondo */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .card {
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        /* Ocultar flechas de input number */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+        /* Estilo para los sliders */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4f46e5;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <!-- Overlay de Introducción Animada -->
+    <div id="intro-overlay" class="fixed inset-0 bg-indigo-900 flex flex-col items-center justify-center z-50 transition-opacity duration-1000 ease-in-out">
+        <div class="text-white text-5xl sm:text-7xl font-mono tracking-wider opacity-0 transition-opacity duration-1000" id="intro-text">
+            Creado por <span class="text-yellow-400">ザ</span>
+        </div>
+        <div class="mt-4 text-white text-xl opacity-0 transition-opacity duration-1000 delay-500" id="intro-subtitle">
+            Sistema de Ranking Universitario
+        </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-2 **text-center**">
+            <span class="text-indigo-600">Ranking</span> Universitario Dinámico (0-100 Score)
+        </h1>
+        <p class="text-gray-600 mb-8">
+            Define tus métricas y su peso. Luego, ingresa la puntuación normalizada de 0 a 100 para cada universidad usando el graduador RYG.
+        </p>
+
+        <!-- Contenedor Principal -->
+        <div class="lg:flex lg:space-x-8">
+
+            <!-- Columna de Definición de Métricas y Universidades -->
+            <div class="lg:w-1/2 space-y-8 mb-8 lg:mb-0">
+                
+                <!-- 1. Definición de Métricas -->
+                <div id="metrics-section" class="card bg-white p-6 rounded-xl border border-gray-200">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">1. Definición de Métricas (<span id="total-weight-display">0</span>/100%)</h2>
+                    <div id="metric-inputs" class="space-y-3 mb-4">
+                        <!-- Las métricas definidas se insertarán aquí -->
+                    </div>
+                    
+                    <div class="flex space-x-2">
+                        <input type="text" id="new-metric-name" placeholder="Nombre de la Métrica (ej: Investigación)" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        <input type="number" id="new-metric-weight" placeholder="Peso %" min="0" max="100" class="w-20 p-2 border border-gray-300 rounded-lg text-center">
+                        <button onclick="addMetric()" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition duration-150 font-medium whitespace-nowrap">Añadir Métrica</button>
+                    </div>
+                    <p id="weight-error" class="text-sm text-red-500 mt-2 hidden">¡Error! El peso total debe sumar 100%.</p>
+                </div>
+
+                <!-- 2. Definición de Universidades e Input RYG -->
+                <div class="card bg-white p-6 rounded-xl border border-gray-200">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">2. Ingreso de Puntuaciones (0-100)</h2>
+                    <div id="university-inputs-container" class="space-y-4 mb-4">
+                        <!-- Las universidades se insertarán aquí con sliders -->
+                    </div>
+                    
+                    <div class="flex space-x-2">
+                        <input type="text" id="new-uni-name" placeholder="Nombre de la Universidad" class="flex-grow p-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                        <button onclick="addUniversity()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition duration-150 font-medium whitespace-nowrap">Añadir Universidad</button>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Columna de Resultados -->
+            <div class="lg:w-1/2">
+                <div class="sticky top-8 card bg-white p-6 rounded-xl border border-gray-200">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">3. Resultados del Ranking</h2>
+                    
+                    <button onclick="calculateRanking()" id="calculate-btn" class="w-full bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition duration-150 font-bold mb-4 disabled:opacity-50" disabled>
+                        Calcular Ranking
+                    </button>
+
+                    <div id="results-container" class="space-y-4">
+                        <p class="text-center text-gray-500 p-4 bg-gray-50 rounded-lg">Define métricas y universidades, ingresa datos y presiona 'Calcular' para ver los resultados.</p>
+                        <!-- Los resultados se insertarán aquí -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Inicialización de datos
+        let metrics = [];
+        let universities = [];
+        let metricIdCounter = 1;
+        let uniIdCounter = 1;
+        let editingUniId = null; // Para controlar qué universidad se está renombrando
+
+        // --- Lógica de Color RYG ---
+        /**
+         * Devuelve las clases de Tailwind para un color de fondo basado en una puntuación de 0 a 100.
+         * 0-33: Rojo (Bajo)
+         * 34-66: Amarillo (Medio)
+         * 67-100: Verde (Alto)
+         */
+        function getRYGColor(score) {
+            if (score >= 67) {
+                return 'bg-green-500 text-white'; // Alto
+            } else if (score >= 34) {
+                return 'bg-yellow-400 text-gray-900'; // Medio
+            } else {
+                return 'bg-red-500 text-white'; // Bajo
+            }
+        }
+        
+        // Función de inicialización de la aplicación (llamada después de la animación)
+        const initializeApp = () => {
+            addMetric('Calidad de Investigación', 40);
+            addMetric('Citas por Docente', 30);
+            addMetric('Ratio Estudiante/Profesor', 10);
+            addMetric('Perspectiva Internacional', 10);
+            addMetric('Ingresos de la Industria', 10);
+
+            addUniversity('Universidad de Ejemplo A');
+            addUniversity('Instituto de Tecnología B');
+            addUniversity('Escuela Superior C');
+            
+            // Llenar datos de ejemplo (ya como scores de 0-100)
+            setTimeout(() => {
+                // Universidad A
+                updateData(1, 1, 95); updateData(1, 2, 80); updateData(1, 3, 70); updateData(1, 4, 85); updateData(1, 5, 70);
+                // Universidad B
+                updateData(2, 1, 80); updateData(2, 2, 85); updateData(2, 3, 40); updateData(2, 4, 75); updateData(2, 5, 90);
+                // Universidad C
+                updateData(3, 1, 70); updateData(3, 2, 55); updateData(3, 3, 90); updateData(3, 4, 90); updateData(3, 5, 80);
+                calculateRanking();
+            }, 100);
+        };
+
+        // Lógica principal de carga y animación
+        window.onload = function() {
+            // --- Lógica de Introducción Animada ---
+            const overlay = document.getElementById('intro-overlay');
+            const text = document.getElementById('intro-text');
+            const subtitle = document.getElementById('intro-subtitle');
+
+            // 1. Mostrar texto
+            setTimeout(() => {
+                text.classList.remove('opacity-0');
+                subtitle.classList.remove('opacity-0');
+            }, 100); 
+
+            // 2. Ocultar overlay e iniciar la aplicación
+            setTimeout(() => {
+                overlay.style.opacity = '0';
+                overlay.style.pointerEvents = 'none';
+                initializeApp();
+                
+                // 3. Remover el overlay después de la transición
+                setTimeout(() => {
+                    overlay.remove();
+                }, 1000); 
+                
+            }, 2500); // Muestra por 2.5 segundos
+        };
+
+        // --- Funciones de Gestión de Métricas ---
+
+        function updateWeightDisplay() {
+            const totalWeight = metrics.reduce((sum, metric) => sum + metric.weight, 0);
+            document.getElementById('total-weight-display').textContent = totalWeight;
+            const errorElement = document.getElementById('weight-error');
+            const calculateBtn = document.getElementById('calculate-btn');
+
+            if (totalWeight !== 100 && metrics.length > 0) {
+                errorElement.classList.remove('hidden');
+                calculateBtn.disabled = true;
+                calculateBtn.textContent = "El peso debe sumar 100%";
+            } else if (metrics.length === 0) {
+                errorElement.classList.add('hidden');
+                calculateBtn.disabled = true;
+                calculateBtn.textContent = "Añade al menos una métrica";
+            } else {
+                errorElement.classList.add('hidden');
+                calculateBtn.disabled = false;
+                calculateBtn.textContent = "Calcular Ranking";
+            }
+        }
+
+        function addMetric(name = '', weight = '') {
+            const nameInput = document.getElementById('new-metric-name');
+            const weightInput = document.getElementById('new-metric-weight');
+
+            const newName = name || nameInput.value.trim();
+            const newWeight = parseInt(weight || weightInput.value);
+
+            if (!newName || isNaN(newWeight) || newWeight <= 0) {
+                if (!name) alertMessage('Por favor, ingresa un nombre y un peso válido (> 0) para la métrica.', 'red');
+                return;
+            }
+
+            const newMetric = {
+                id: metricIdCounter++,
+                name: newName,
+                weight: newWeight,
+            };
+            metrics.push(newMetric);
+
+            // Limpiar inputs
+            nameInput.value = '';
+            weightInput.value = '';
+
+            renderMetrics();
+            renderUniversityInputs();
+            updateWeightDisplay();
+        }
+
+        function removeMetric(id) {
+            metrics = metrics.filter(m => m.id !== id);
+            
+            // Eliminar los datos de esta métrica en todas las universidades
+            universities.forEach(uni => {
+                delete uni.data[id];
+            });
+
+            renderMetrics();
+            renderUniversityInputs();
+            updateWeightDisplay();
+            calculateRanking(); // Recalcular automáticamente
+        }
+
+        function updateMetricWeight(id, value) {
+            const metric = metrics.find(m => m.id === id);
+            if (metric) {
+                metric.weight = parseInt(value) || 0;
+            }
+            updateWeightDisplay();
+            calculateRanking(); // Recalcular automáticamente
+        }
+
+        function renderMetrics() {
+            const container = document.getElementById('metric-inputs');
+            container.innerHTML = '';
+            
+            if (metrics.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 italic">No hay métricas definidas aún.</p>';
+                return;
+            }
+
+            metrics.forEach(metric => {
+                const metricDiv = document.createElement('div');
+                metricDiv.className = 'flex items-center space-x-2 bg-gray-50 p-3 rounded-lg border';
+                metricDiv.innerHTML = `
+                    <span class="font-semibold text-gray-700 flex-grow">${metric.name}</span>
+                    <input type="number" value="${metric.weight}" min="0" max="100" 
+                           onchange="updateMetricWeight(${metric.id}, this.value)"
+                           class="w-16 p-1 border border-gray-300 rounded text-center text-sm font-bold">
+                    <span class="font-bold text-gray-700">%</span>
+                    
+                    <button onclick="removeMetric(${metric.id})" class="text-red-500 hover:text-red-700 transition duration-150 p-1 rounded-full hover:bg-red-100" title="Eliminar Métrica">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                container.appendChild(metricDiv);
+            });
+        }
+
+
+        // --- Funciones de Gestión de Universidades y Datos (Con Sliders RYG) ---
+
+        function addUniversity(name = '') {
+            const nameInput = document.getElementById('new-uni-name');
+            const newName = name || nameInput.value.trim();
+            
+            if (!newName) {
+                if (!name) alertMessage('Por favor, ingresa el nombre de la universidad.', 'red');
+                return;
+            }
+
+            const newUni = {
+                id: uniIdCounter++,
+                name: newName,
+                data: {} // Almacenará {metricId: score (0-100), ...}
+            };
+            universities.push(newUni);
+            nameInput.value = '';
+            
+            renderUniversityInputs();
+            calculateRanking(); // Recalcular para actualizar la tabla
+        }
+
+        // Función para cambiar el nombre de la universidad
+        function renameUniversity(uniId) {
+            const uni = universities.find(u => u.id === uniId);
+            if (!uni) return;
+
+            // Establecer el estado de edición y renderizar
+            editingUniId = uniId;
+            renderUniversityInputs();
+
+            // Enfocar y seleccionar el texto del nuevo input
+            setTimeout(() => {
+                const input = document.getElementById(`rename-input-${uniId}`);
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+            }, 0);
+        }
+
+        // Función para guardar el nuevo nombre
+        function saveRename(uniId, newName) {
+            const uni = universities.find(u => u.id === uniId);
+            const trimmedName = newName.trim();
+
+            if (uni && trimmedName) {
+                uni.name = trimmedName;
+            }
+            
+            // Limpiar el estado de edición y renderizar
+            editingUniId = null;
+            renderUniversityInputs();
+            calculateRanking();
+        }
+
+        function removeUniversity(id) {
+            universities = universities.filter(u => u.id !== id);
+            renderUniversityInputs();
+            calculateRanking(); // Recalcular automáticamente
+        }
+
+        function updateData(uniId, metricId, value) {
+            // Asegura que el valor esté entre 0 y 100
+            let score = Math.max(0, Math.min(100, parseFloat(value) || 0));
+            
+            const uni = universities.find(u => u.id === uniId);
+            if (uni) {
+                uni.data[metricId] = score;
+            }
+            
+            // Actualizar color y valor del input/slider inmediatamente
+            const inputElement = document.getElementById(`uni-${uniId}-metric-${metricId}-score`);
+            const sliderElement = document.getElementById(`uni-${uniId}-metric-${metricId}-slider`);
+            
+            const colorClass = getRYGColor(score);
+            
+            if (inputElement) {
+                inputElement.value = score.toFixed(0);
+                // Actualizamos las clases de color
+                inputElement.className = `w-14 p-1 rounded-lg text-center font-bold text-lg transition duration-150 ${colorClass}`;
+            }
+            if (sliderElement) {
+                sliderElement.value = score.toFixed(0);
+            }
+            
+            calculateRanking(); // Recalcular automáticamente
+        }
+
+        function renderUniversityInputs() {
+            const container = document.getElementById('university-inputs-container');
+            container.innerHTML = '';
+            
+            if (universities.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 italic">No hay universidades ingresadas aún.</p>';
+                return;
+            }
+
+            universities.forEach(uni => {
+                const uniDiv = document.createElement('div');
+                uniDiv.className = 'bg-white p-4 rounded-xl border border-indigo-300';
+                
+                // Header (Nombre de la Universidad y Botones)
+                const header = document.createElement('div');
+                header.className = 'flex justify-between items-center mb-3 border-b pb-2';
+
+                if (editingUniId === uni.id) {
+                    // Modo de Edición
+                    header.innerHTML = `
+                        <input type="text" id="rename-input-${uni.id}" value="${uni.name}" 
+                               class="flex-grow text-xl font-bold text-gray-800 p-1 border-b-2 border-indigo-500 focus:outline-none"
+                               onkeydown="if(event.key === 'Enter') { saveRename(${uni.id}, this.value); }">
+                        <div class="flex space-x-2 ml-4">
+                             <button onclick="saveRename(${uni.id}, document.getElementById('rename-input-${uni.id}').value)" 
+                                    class="bg-indigo-500 text-white px-3 py-1 text-sm rounded-lg hover:bg-indigo-600 transition duration-150" title="Guardar">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    // Modo de Visualización
+                    header.innerHTML = `
+                        <span class="text-xl font-bold text-indigo-700">${uni.name}</span>
+                        <div class="flex space-x-2">
+                             <button onclick="renameUniversity(${uni.id})" 
+                                    class="text-blue-500 hover:text-blue-700 p-1 rounded-full hover:bg-blue-100 transition duration-150" title="Renombrar">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                            </button>
+                            <button onclick="removeUniversity(${uni.id})" 
+                                    class="text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-100 transition duration-150" title="Eliminar Universidad">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    `;
+                }
+                
+                uniDiv.appendChild(header);
+
+                // Campos de Datos de Métricas (Sliders RYG)
+                const dataGrid = document.createElement('div');
+                dataGrid.className = 'space-y-4';
+                
+                metrics.forEach(metric => {
+                    const score = uni.data[metric.id] !== undefined ? uni.data[metric.id] : 50; // Valor por defecto 50
+                    const colorClass = getRYGColor(score);
+                    
+                    const metricField = document.createElement('div');
+                    metricField.className = 'flex flex-col p-3 bg-gray-50 rounded-lg border border-gray-200';
+                    metricField.innerHTML = `
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="font-bold text-gray-700">${metric.name} <span class="text-xs font-normal text-indigo-600">(${metric.weight}%)</span></label>
+                            <input type="number" id="uni-${uni.id}-metric-${metric.id}-score" 
+                                   value="${score.toFixed(0)}" min="0" max="100" 
+                                   onchange="updateData(${uni.id}, ${metric.id}, this.value)"
+                                   class="w-14 p-1 rounded-lg text-center font-bold text-lg transition duration-150 ${colorClass}">
+                        </div>
+                        <input type="range" id="uni-${uni.id}-metric-${metric.id}-slider" 
+                               min="0" max="100" value="${score.toFixed(0)}" step="1"
+                               oninput="updateData(${uni.id}, ${metric.id}, this.value)"
+                               class="w-full h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer range-lg">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0 (Bajo)</span>
+                            <span>100 (Alto)</span>
+                        </div>
+                    `;
+                    dataGrid.appendChild(metricField);
+                });
+                
+                uniDiv.appendChild(dataGrid);
+                container.appendChild(uniDiv);
+            });
+        }
+
+
+        // --- Lógica de Cálculo y Ranking ---
+
+        function calculateRanking() {
+            if (metrics.length === 0 || universities.length === 0) {
+                renderResults('Define métricas y universidades para empezar.', 'gray');
+                return;
+            }
+            if (metrics.reduce((sum, metric) => sum + metric.weight, 0) !== 100) {
+                renderResults('El peso total de las métricas debe sumar 100%.', 'red');
+                return;
+            }
+
+            // 1. Calcular Puntuación Final para cada Universidad
+            const rankedUniversities = universities.map(uni => {
+                let totalScore = 0;
+                let dataQuality = true; 
+                
+                metrics.forEach(metric => {
+                    const score = uni.data[metric.id];
+                    
+                    // Asumimos 50 si no se ha tocado el slider/input, pero marcamos como faltante si es undefined para ser estrictos
+                    if (score === undefined || score === null) {
+                        // Si no hay datos, pero hay métricas, es mejor marcar la calidad baja
+                        dataQuality = false; 
+                        return; 
+                    }
+
+                    // Puntuación Ponderada: Score (0-100) * Peso / 100
+                    const weightedScore = score * (metric.weight / 100);
+                    totalScore += weightedScore;
+
+                    // Guardar el cálculo detallado para la visualización
+                    uni.data[metric.id + '_calc'] = {
+                        score: score,
+                        weighted: weightedScore
+                    };
+                });
+                
+                // Redondear puntuación final y adjuntar estado de datos
+                uni.finalScore = dataQuality ? parseFloat(totalScore.toFixed(1)) : 0;
+                uni.dataQuality = dataQuality;
+                
+                return uni;
+            });
+
+            // 2. Ordenar (Ranking)
+            rankedUniversities.sort((a, b) => b.finalScore - a.finalScore);
+
+            renderResults(rankedUniversities);
+        }
+
+        function renderResults(dataOrMessage, type = 'data') {
+            const container = document.getElementById('results-container');
+            container.innerHTML = '';
+
+            if (type !== 'data') {
+                 container.innerHTML = `<p class="text-center text-${dataOrMessage.includes('Error') ? 'red' : 'gray'}-500 p-4 bg-${dataOrMessage.includes('Error') ? 'red' : 'gray'}-50 rounded-lg">${dataOrMessage}</p>`;
+                return;
+            }
+
+            const rankedUnis = dataOrMessage;
+
+            // Crear tabla de resultados
+            const table = document.createElement('table');
+            table.className = 'min-w-full divide-y divide-gray-200 border border-gray-200 rounded-xl overflow-hidden';
+
+            // Encabezado de la tabla
+            let tableHTML = `
+                <thead class="bg-indigo-600 text-white">
+                    <tr>
+                        <th class="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider w-12">Rank</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Universidad</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Puntuación Final (100)</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+            `;
+
+            // Filas de resultados
+            rankedUnis.forEach((uni, index) => {
+                const rank = index + 1;
+                const scoreText = uni.dataQuality ? uni.finalScore.toFixed(1) : '<span class="text-red-500 font-medium">Faltan Datos</span>';
+
+                tableHTML += `
+                    <tr class="hover:bg-gray-50 transition duration-100">
+                        <td class="px-3 py-4 whitespace-nowrap text-sm font-bold text-gray-900 bg-indigo-50">${rank}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${uni.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-lg font-extrabold text-indigo-700">${scoreText}</td>
+                    </tr>
+                `;
+            });
+
+            tableHTML += `</tbody></table>`;
+            table.innerHTML = tableHTML;
+            container.appendChild(table);
+
+            // Mostrar el detalle del cálculo
+            if (rankedUnis.length > 0) {
+                const detailsBtn = document.createElement('button');
+                detailsBtn.className = 'mt-4 w-full bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition duration-150 font-medium text-sm';
+                detailsBtn.textContent = 'Mostrar Detalle de Puntuaciones';
+                detailsBtn.onclick = () => showDetails(rankedUnis);
+                container.appendChild(detailsBtn);
+            }
+        }
+
+        function showDetails(rankedUnis) {
+            let detailHTML = `
+                <h3 class="text-xl font-bold text-gray-800 mt-6 mb-4">Detalle de Puntuaciones Ponderadas</h3>
+                <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 border border-gray-200 rounded-xl">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sticky left-0 bg-gray-100 z-10">Universidad</th>
+                            ${metrics.map(m => `<th class="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">${m.name}<br>(${m.weight}%)</th>`).join('')}
+                            <th class="px-4 py-3 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+            `;
+
+            rankedUnis.forEach(uni => {
+                detailHTML += `<tr class="hover:bg-gray-50">`;
+                detailHTML += `<td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900 sticky left-0 bg-white z-10">${uni.name}</td>`;
+                
+                metrics.forEach(metric => {
+                    const calc = uni.data[metric.id + '_calc'];
+                    let content = 'N/A';
+                    
+                    if (calc) {
+                        const colorClass = getRYGColor(calc.score);
+                        content = `
+                            <span class="font-bold text-lg text-indigo-700">${calc.weighted.toFixed(2)}</span>
+                            <br>
+                            <span class="text-xs font-bold p-1 rounded ${colorClass.replace('bg-', 'bg-').replace('text-', 'text-')}">${calc.score.toFixed(0)} / 100</span>
+                        `;
+                    }
+                    
+                    detailHTML += `<td class="px-4 py-2 text-center text-sm">${content}</td>`;
+                });
+
+                detailHTML += `<td class="px-4 py-2 text-center text-lg font-extrabold text-blue-700">${uni.finalScore.toFixed(1)}</td>`;
+                detailHTML += `</tr>`;
+            });
+
+            detailHTML += `</tbody></table></div>`;
+
+            // Muestra el modal con los detalles
+            const resultsContainer = document.getElementById('results-container');
+            const detailElement = document.createElement('div');
+            detailElement.className = 'mt-6 p-4 bg-blue-50 border-l-4 border-blue-500 rounded-lg';
+            detailElement.innerHTML = detailHTML;
+            resultsContainer.appendChild(detailElement);
+            
+             // Reemplaza el botón de 'Mostrar Detalle' con uno de 'Ocultar Detalle'
+            const oldBtn = resultsContainer.querySelector('button');
+            oldBtn.textContent = 'Ocultar Detalle de Puntuaciones';
+            oldBtn.onclick = () => {
+                detailElement.remove();
+                oldBtn.textContent = 'Mostrar Detalle de Puntuaciones';
+                oldBtn.onclick = () => showDetails(rankedUnis);
+            };
+        }
+
+        // Función de utilidad para alertas bonitas (sustituye a alert())
+        function alertMessage(message, color) {
+            const container = document.getElementById('results-container');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `p-4 mb-4 text-sm text-${color}-700 bg-${color}-100 rounded-lg dark:bg-${color}-200 dark:text-${color}-800`;
+            alertDiv.textContent = message;
+            container.prepend(alertDiv);
+            setTimeout(() => alertDiv.remove(), 5000);
+        }
+        
+    </script>
+</body>
+</html>
